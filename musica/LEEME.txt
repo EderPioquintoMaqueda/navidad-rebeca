@@ -1,0 +1,6 @@
+Pon aquí tu canción de Navidad con este nombre EXACTO:
+
+    cancion.mp3
+
+(todo en minúsculas, sin acento, formato MP3)
+Puedes borrar este archivo LEEME.txt cuando subas la canción.

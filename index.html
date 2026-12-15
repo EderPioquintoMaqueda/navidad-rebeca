@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feliz Navidad, Rebeca</title>
+<meta name="claude:search" content="Animación navideña en pixel art vertical para teléfono: unos pingüinos pescan una estrella, patinan dibujando un árbol en el hielo, hacen chuza, arman un muñeco de nieve, trabajan en una fábrica de regalos y encienden una aurora boreal. Tarjeta de felicitación animada estilo videojuego retro con música.">
+<meta property="og:title" content="¡Feliz Navidad, Rebeca!">
+<meta property="og:description" content="Unos pingüinos prepararon algo especial para ti.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#081226;--ink:#eef3ff;--gold:#ffd84d;--red:#e11d2e}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Press Start 2P",ui-monospace,monospace;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;padding:10px;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#stage{position:relative;width:min(96vw,calc((100svh - 90px)*0.6667));aspect-ratio:2/3;border:4px solid #1d2a55;box-shadow:0 0 0 3px #000,0 18px 60px #0008;background:#000}
+canvas{display:block;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
+#start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8%;background:#081226d9;text-align:center;padding:6%}
+#start h1{margin:0;font-size:clamp(16px,6vw,30px);line-height:1.5;color:var(--gold);text-shadow:3px 3px 0 #000}
+button{font:inherit;cursor:pointer;border:0;background:var(--red);color:#fff;padding:14px 20px;font-size:clamp(11px,3.4vw,15px);box-shadow:0 5px 0 #7d0f19,0 0 0 3px #000;min-height:44px}
+button:active{transform:translateY(4px);box-shadow:0 1px 0 #7d0f19,0 0 0 3px #000}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
+#cap{margin:0;font-size:clamp(8px,2.6vw,11px);color:#b9c6ea;text-align:center;min-height:1.6em;width:min(96vw,calc((100svh - 90px)*0.6667))}
+#final{display:none;width:min(96vw,560px);text-align:center;padding-bottom:20px}
+#final h2{margin:6px 0 10px;font-size:clamp(14px,4.6vw,24px);line-height:1.5;color:var(--gold);text-shadow:3px 3px 0 #b32020}
+#final p{margin:0 auto 12px;max-width:60ch;font-size:clamp(8px,2.6vw,11px);color:#b9c6ea;line-height:1.9}
+</style>
+<div id="stage">
+  <canvas id="c" width="160" height="240"></canvas>
+  <div id="start">
+    <h1 id="startTitle">Para Rebeca</h1>
+    <button id="go">▶ Abrir regalo</button>
+  </div>
+</div>
+<p id="cap"></p>
+<div id="final">
+  <h2 id="finalTitle"></h2>
+  <p id="msg"></p>
+  <p id="sig" style="color:#ffd84d"></p>
+  <button id="again">↻ Ver de nuevo</button>
+</div>
+
+<audio id="song" src="musica/cancion.mp3" loop preload="auto"></audio>
+
+<script>
+{
+/* ======= EDITA AQUÍ ======= */
+const NOMBRE="REBECA";            // nombre que sale en el cielo y en el letrero (MAYÚSCULAS, sin acentos)
+const NOMBRE_BONITO="Rebeca";     // nombre en los textos de abajo
+const MENSAJE="Rebeca: que esta Navidad te llegue con mucha paz, risas y momentos bonitos con los que más quieres. Gracias por tu buena vibra de todos los días. ¡Que el 2027 venga lleno de cosas increíbles para ti!";
+const FIRMA="Con mucho cariño 🐧";
+/* ========================== */
+
+const W=160,H=240,ICE0=112,ICE1=192,TX=80;
+const cvs=document.getElementById('c'),ctx=cvs.getContext('2d');
+const $=id=>document.getElementById(id);
+$('startTitle').textContent='Para '+NOMBRE_BONITO;
+$('finalTitle').textContent='¡Feliz Navidad, '+NOMBRE_BONITO+'!';
+
+/* ---------- helpers ---------- */
+const px=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)};
+function line(x0,y0,x1,y1,c){x0=Math.round(x0);y0=Math.round(y0);x1=Math.round(x1);y1=Math.round(y1);
+  const dx=Math.abs(x1-x0),sx=x0<x1?1:-1,dy=-Math.abs(y1-y0),sy=y0<y1?1:-1;let e=dx+dy;ctx.fillStyle=c;
+  for(;;){ctx.fillRect(x0,y0,1,1);if(x0===x1&&y0===y1)break;const e2=2*e;if(e2>=dy){e+=dy;x0+=sx}if(e2<=dx){e+=dx;y0+=sy}}}
+function disc(cx,cy,r,c){cx=Math.round(cx);cy=Math.round(cy);r=Math.round(r);for(let dy=-r;dy<=r;dy++){const w=Math.round(Math.sqrt(r*r-dy*dy));px(cx-w,cy+dy,2*w+1,1,c)}}
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const ease=k=>k<.5?2*k*k:1-((-2*k+2)**2)/2,lin=k=>k;
+const F={"A":".#.#.#####.##.#","B":"##.#.###.#.###.","C":".###..#..#...##","D":"##.#.##.##.###.","E":"####..##.#..###","F":"####..##.#..#..","G":".###..#.##.#.##","H":"#.##.#####.##.#","I":"###.#..#..#.###","J":"..#..#..##.#.#.","K":"#.##.###.#.##.#","L":"#..#..#..#..###","M":"#.########.##.#","N":"##.#.##.##.##.#","O":".#.#.##.##.#.#.","P":"##.#.###.#..#..","Q":".#.#.##.###..##","R":"##.#.###.#.##.#","S":".###...#...###.","T":"###.#..#..#..#.","U":"#.##.##.##.####","V":"#.##.##.##.#.#.","W":"#.##.########.#","X":"#.##.#.#.#.##.#","Y":"#.##.#.#..#..#.","Z":"###..#.#.#..###","0":"####.##.##.####","1":".#.##..#..#.###","2":"##...#.#.#..###","3":"##...#.#...###.","4":"#.##.####..#..#","5":"####..##...###.","6":".###..####.####","7":"###..#.#..#..#.","8":"####.#####.####","9":"####.####..###.",".":".............#.",":":"....#.....#....","!":".#..#..#.....#.","-":"......###......"," ":"..............."};
+function text(str,x,y,c,s=1){let cx=x;for(const ch of str.toUpperCase()){const g=F[ch]||F[" "];for(let i=0;i<15;i++)if(g[i]==='#')px(cx+(i%3)*s,y+Math.floor(i/3)*s,s,s,c);cx+=4*s}}
+const textW=(str,s=1)=>str.length*4*s-s;
+
+/* ---------- sprites ---------- */
+const PK={K:'#14161f',W:'#f4f7ff',O:'#ff9a1f'};
+const STAND=["..KKKK..",".KKKKKK.",".KKKKWOO",".KWWWWK.","KKWWWWKK","KKWWWWKK",".KWWWWK.",".KWWWWK.","..KKKK..",".OO..OO."];
+const PEN={stand:STAND,walk:[...STAND.slice(0,9),"..OOOO.."],
+  cheer:["K.KKKK.K","KKKKKKKK",".KKKKWOO",".KWWWWK.",".KWWWWK.",".KWWWWK.",".KWWWWK.",".KWWWWK.","..KKKK..",".OO..OO."],
+  slide:["...KKKKKKK..","OOKWWWWWWKWO","..KWWWWWWKKO","...KKKKKKK.."]};
+function drawPen(p){
+  let pose=p.pose;if(p.flash>0)pose='cheer';if(pose==='walk'&&Math.sin(T*14+p.id)>0)pose='stand';
+  if(pose==='hop')pose=Math.sin(T*10+p.id)>0?'cheer':'stand';
+  const rows=PEN[pose],w=rows[0].length,h=rows.length,x0=Math.round(p.x-w/2),y0=Math.round(p.y-h);
+  const X=lx=>p.face===1?x0+lx:x0+w-1-lx;
+  for(let r=0;r<h;r++)for(let i=0;i<w;i++){const ch=rows[r][i];if(ch!=='.')px(X(i),y0+r,1,1,PK[ch])}
+  if(pose==='slide')return;
+  for(let i=1;i<7;i++)px(X(i),y0+3,1,1,p.scarf);
+  const fl=Math.sin(T*9+p.id)>0?1:0;px(X(1),y0+4,1,1,p.scarf);px(X(1-fl),y0+5,1,1,p.scarf);
+  if(p.hat){for(let i=2;i<6;i++)px(X(i),y0,1,1,'#fff');for(let i=2;i<6;i++)px(X(i),y0-1,1,1,'#e11d2e');
+    for(let i=1;i<5;i++)px(X(i),y0-2,1,1,'#e11d2e');px(X(0),y0-3,1,1,'#e11d2e');px(X(1),y0-3,1,1,'#e11d2e');px(X(-1),y0-3,1,1,'#fff')}
+}
+const STAR=["....#....","....#....","...###...","#########",".#######.","..#####..","..##.##..",".##...##.","##.....##"];
+function drawStar(cx,cy,s=1,glow){const x0=Math.round(cx-4.5*s),y0=Math.round(cy-4.5*s);
+  for(let r=0;r<9;r++)for(let i=0;i<9;i++)if(STAR[r][i]==='#'){const inner=r>=2&&r<=5&&i>=3&&i<=5;px(x0+i*s,y0+r*s,s,s,inner&&glow?'#fff6c4':'#ffd84d')}}
+function drawItem(t,x,y){x=Math.round(x);y=Math.round(y);
+  if(t==='boot'){px(x-2,y-5,3,5,'#7a4a1f');px(x-2,y-2,6,2,'#7a4a1f');px(x-2,y-5,3,1,'#a86b33')}
+  if(t==='gift'){px(x-3,y-5,6,5,'#e11d2e');px(x,y-5,1,5,'#ffd84d');px(x-3,y-3,6,1,'#ffd84d');px(x-1,y-6,3,1,'#ffd84d')}
+  if(t==='fish'){px(x-3,y-3,6,3,'#4dd2ff');px(x+3,y-4,2,5,'#2aa6d6');px(x-2,y-3,1,1,'#111');px(x-4,y-6,4,2,'#e11d2e');px(x-5,y-7,2,1,'#e11d2e');px(x-6,y-7,1,1,'#fff')}
+  if(t==='ball'){disc(x,y-3,3,'#ffd84d');px(x-1,y-5,1,1,'#fff');px(x,y-7,1,1,'#9ca3af')}}
+const GIFTC=['#e11d2e','#2fa352','#4dd2ff','#ff7de9','#b07dff','#ffd84d'];
+function drawGift(x,y,c,st){x=Math.round(x);y=Math.round(y);
+  px(x,y-5,7,5,st>=1?c:'#b07a40');if(st===0)px(x,y-3,7,1,'#8a5a2b');
+  if(st>=2){const r=c==='#ffd84d'?'#e11d2e':'#fff6c4';px(x+3,y-5,1,5,r);px(x,y-3,7,1,r);px(x+2,y-6,3,1,r)}
+  if(st>=3)px(x+5,y-2,1,1,'#fff')}
+
+/* ---------- tree ---------- */
+const LAY=[{top:150,h:24,hwT:5,hwB:28},{top:136,h:20,hwT:4,hwB:21},{top:122,h:17,hwT:1,hwB:14}];
+const hwAt=(p,r)=>Math.round(p.hwT+(p.hwB-p.hwT)*r/(p.h-1))+(r%4===3?1:0);
+const R=rng(77);
+const LIGHTS=[];LAY.forEach(L=>{for(let k=0;k<6;k++){const r=3+Math.round(k*(L.h-6)/5),hw=hwAt(L,r);LIGHTS.push({x:TX+Math.round((R()*2-1)*(hw-2)),y:L.top+r,p:R()*6})}});
+const LP=[[80,173],[52,173],[75,150],[59,155],[76,136],[66,138],[79,122]],RP=LP.map(([x,y])=>[160-x,y]),CP=[[76,173],[76,179],[84,179],[84,173]];
+function drawTree(){if(S.grow<=0)return;const cut=Math.round(180-(180-118)*S.grow);
+  ctx.save();ctx.beginPath();ctx.rect(0,cut,W,H);ctx.clip();
+  px(76,172,8,7,'#6b3a1e');px(76,172,2,7,'#8a4b26');
+  for(const p of LAY){for(let r=0;r<p.h;r++){const hw=hwAt(p,r),y=p.top+r,w=hw*2+1;
+    px(TX-hw,y,w,1,'#1f7a3a');px(TX-hw,y,Math.ceil(w*.35),1,'#2fa352');px(TX+hw-Math.floor(w*.3),y,Math.floor(w*.3)+1,1,'#145a2a');
+    if(r%5===2){px(TX-hw,y,2,1,'#e8f4ff');px(TX+hw-1,y,1,1,'#cfe2f5')}}
+    for(let x=-p.hwB;x<=p.hwB;x+=4)px(TX+x,p.top+p.h,2,1,'#145a2a')}
+  ctx.restore();
+  if(S.lightsOn)LIGHTS.forEach((l,i)=>px(l.x,l.y,1,1,Math.sin(T*4+l.p)>-.3?GIFTC[i%GIFTC.length]:'#3b4b3b'))}
+
+/* ---------- scenery ---------- */
+const SKYSTARS=Array.from({length:55},()=>({x:Math.floor(R()*W),y:Math.floor(R()*100),p:R()*6}));
+const SLOTS=[[54,181],[61,183],[68,181],[88,181],[95,183],[102,181],[57,176],[98,176],[64,178],[91,178]];
+const STATIONS=[38,74,110];
+function drawScene(){
+  const sky=['#050a18','#081226','#0b1834','#0f1f42','#132650'];sky.forEach((c,i)=>px(0,i*24,W,24,c));px(0,120,W,0,'#000');
+  for(const s of SKYSTARS){const b=Math.sin(T*2+s.p);if(b>-.3)px(s.x,s.y,1,1,b>.7?'#fff':'#8fa3d6')}
+  // aurora
+  if(S.aurora>0){const cols=['#5dffb0','#4dd2ff','#b07dff'];
+    for(let b=0;b<3;b++)for(let x=0;x<W;x+=2){const yb=Math.round(20+b*11+Math.sin(x*.06+T*.8+b)*6+Math.sin(x*.13-T*.5)*3);
+      for(let j=0;j<14;j+=2){ctx.globalAlpha=S.aurora*.32*(1-j/14);px(x,yb+j,2,2,cols[b])}}ctx.globalAlpha=1}
+  disc(146,12,5,'#f3efd2');px(144,10,2,2,'#d8d2ac');
+  // mountains
+  for(const[mx,my,hw]of[[22,72,34],[70,82,40],[128,76,38]]){for(let y=my;y<ICE0;y++){const w=Math.round((y-my)/(ICE0-my)*hw);px(mx-w,y,w*2+1,1,y-my<6?'#dfe9f5':'#24345f')}}
+  // igloo
+  for(let dy=-14;dy<=0;dy++){const w=Math.round(Math.sqrt(196-dy*dy));px(136-w,ICE0+dy,2*w+1,1,(dy%4===0)?'#b9cfe6':'#eef6ff')}
+  for(let dy=-7;dy<=0;dy++){const w=Math.round(Math.sqrt(16-Math.min(16,(dy+3)*(dy+3)))) ;px(136-3,ICE0+dy,7,1,'#2a3a5f')}
+  // ice
+  px(0,ICE0,W,ICE1-ICE0,'#bfe6f7');px(0,ICE0,W,1,'#9fd2ea');
+  for(let i=0;i<9;i++){const y=ICE0+8+i*9,x=(i*41)%140;px(x,y,14,1,'#dff4fd')}
+  px(112,179,11,3,'#1b4f72');px(113,178,9,1,'#1b4f72');px(111,180,1,1,'#fff');px(123,180,1,1,'#fff');
+  // snow bank
+  px(0,ICE1,W,H-ICE1,'#f4f8fc');px(0,ICE1,W,1,'#ffffff');
+  for(let i=0;i<30;i++)px((i*53)%W,ICE1+3+(i*17)%44,2,1,'#dbe6f2');
+}
+
+/* ---------- state ---------- */
+let S,T=0,script=null;
+function pen(id,x,y,scarf,hat){return{id,x,y,face:1,pose:'stand',scarf,hat,flash:0,carryStar:false}}
+function reset(){
+  S={pens:[pen(0,175,182,'#e11d2e',true),pen(1,-12,170,'#2fa352'),pen(2,-20,176,'#ffd84d'),pen(3,-28,182,'#ff7de9'),pen(4,175,189,'#4dd2ff'),pen(5,-12,187,'#b07dff')],
+   caught:[],rod:false,bend:0,item:null,big:null,starFly:null,trail:[],trailA:1,grow:0,lightsOn:false,starOn:false,
+   sm:{b:[null,null,null],deco:0,alive:false,sign:0},
+   fac:{on:false,belt:0,speed:35,boxes:[],fly:[],toSpawn:0,spawnT:0,every:1.3},gifts:[],
+   lamps:[],lever:0,aurora:0,skyText:0,parts:[],shake:0,flash:0,celebrate:false,fw:0,
+   snow:Array.from({length:70},()=>({x:Math.random()*W,y:Math.random()*H,v:6+Math.random()*10,d:Math.random()*6}))};
+}
+reset();
+
+/* ---------- particles ---------- */
+function burst(x,y,n,cols,spd=40,g=60,life=.9){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=spd*(.3+Math.random()*.7);
+  S.parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,g,life,max:life,c:cols[i%cols.length]})}}
+
+/* ---------- script primitives ---------- */
+function* wait(d){let t=0;while(t<d)t+=yield}
+function* until(f){while(!f())yield}
+function* all(...gs){let live=gs.filter(g=>!g.next().done);while(live.length){const dt=yield;live=live.filter(g=>!g.next(dt).done)}}
+function* tween(d,f,e=ease){let t=0;for(;;){t+=yield;const k=Math.min(t/d,1);f(e(k));if(k>=1)break}}
+const job=f=>f();
+function* walk(p,x,y,spd=32){const x0=p.x,y0=p.y,d=Math.hypot(x-x0,y-y0);if(Math.abs(x-x0)>.5)p.face=x>x0?1:-1;p.pose='walk';
+  yield* tween(Math.max(.2,d/spd),k=>{p.x=x0+(x-x0)*k;p.y=y0+(y-y0)*k},lin);p.pose='stand'}
+function* jump(p,x,y,h=14,d=.5){const x0=p.x,y0=p.y;if(Math.abs(x-x0)>.5)p.face=x>x0?1:-1;p.pose='cheer';
+  yield* tween(d,k=>{p.x=x0+(x-x0)*k;p.y=y0+(y-y0)*k-Math.sin(Math.PI*k)*h},lin);p.pose='stand'}
+function* skate(p,pts,spd=55,rec=true){for(const[x,y]of pts){const x0=p.x,y0=p.y,d=Math.hypot(x-x0,y-y0);if(Math.abs(x-x0)>.5)p.face=x>x0?1:-1;p.pose='stand';
+  yield* tween(Math.max(.12,d/spd),k=>{p.x=x0+(x-x0)*k;p.y=y0+(y-y0)*k;if(rec)S.trail.push([Math.round(p.x),Math.round(p.y)])},lin)}}
+const cap=t=>$('cap').textContent=t;
+
+/* ---------- the story ---------- */
+function* main(){
+  const P=S.pens,[Fi,A,B,C,D,E]=P;
+  /* 1. pesca */
+  cap('Temporada de pesca en el Polo Norte…');
+  yield* walk(Fi,132,182,30);Fi.face=-1;S.rod=true;
+  const items=['boot','gift','fish','ball'];
+  for(let i=0;i<items.length;i++){
+    yield* tween(.6,k=>S.bend=Math.sin(k*Math.PI*4)*2,lin);
+    const tx=124+i*8,ty=127;S.item={t:items[i],x:117,y:179};burst(117,179,8,['#dff4fd','#fff'],30,40,.5);
+    yield* tween(.7,k=>{S.item.x=117+(tx-117)*k;S.item.y=179+(ty-179)*k-Math.sin(Math.PI*k)*28},lin);
+    S.caught.push({t:items[i],x:tx,y:ty});S.item=null;Fi.flash=.4;yield* wait(.35);
+  }
+  cap('…¡algo grande picó!');
+  yield* tween(1.3,k=>{S.bend=3+Math.sin(k*45)*1.5;S.shake=.8},lin);
+  S.rod=false;S.bend=0;S.shake=3;S.flash=.6;burst(117,179,40,['#ffd84d','#fff','#4dd2ff'],70,50,1);
+  S.starFly={x:117,y:179,s:2};
+  yield* tween(.4,k=>S.starFly.y=179-30*k);
+  yield* jump(Fi,117,160,10,.4);Fi.carryStar=true;Fi.pose='cheer';
+  yield* tween(1.4,k=>{S.starFly.y=150-190*k;S.starFly.x=117+Math.sin(k*12)*4;Fi.x=S.starFly.x;Fi.y=S.starFly.y+18;
+    if(Math.random()<.6)burst(S.starFly.x,S.starFly.y+6,2,['#ffd84d','#fff6c4'],15,20,.6)},k=>k*k);
+  S.starFly=null;Fi.x=80;Fi.y=-40;
+  yield* wait(.4);
+  /* 2. patinaje */
+  cap('Patinaje artístico sobre hielo');
+  yield* all(job(function*(){yield* skate(A,[[80,173]],60,false);yield* skate(A,LP.slice(1),48)}),
+             job(function*(){yield* skate(B,[[30,190],[80,173]],70,false);yield* skate(B,RP.slice(1),48)}),
+             job(function*(){yield* skate(C,[[40,190],[76,173]],60,false);yield* wait(.6);yield* skate(C,CP.slice(1),20)}));
+  yield* all(job(function*(){yield* skate(A,[[40,186]],60,false)}),job(function*(){yield* skate(B,[[125,186]],60,false)}),job(function*(){yield* skate(C,[[100,188]],60,false)}));
+  cap('…¡y el árbol cobró vida!');
+  yield* tween(1.8,k=>{S.grow=k;S.trailA=1-k;if(Math.random()<.5)burst(TX+(Math.random()-.5)*50,180-62*k,2,['#7dff6b','#fff'],20,10,.6)},lin);
+  S.trail=[];
+  [A,B,C].forEach(p=>p.flash=.6);yield* wait(.6);
+  /* 3. chuza */
+  cap('Hora de boliche…');
+  yield* all(job(function*(){yield* skate(A,[[112,189]],70,false);A.face=-1}),job(function*(){yield* skate(B,[[120,189]],70,false);B.face=-1}),
+             job(function*(){yield* walk(D,128,189,40);D.face=-1}),job(function*(){yield* skate(C,[[-14,189]],90,false);C.face=1}));
+  yield* wait(.3);C.pose='slide';
+  const pins=[A,B,D];
+  yield* all(
+    job(function*(){yield* tween(1.3,k=>{C.x=-14+164*k;if(Math.random()<.7)S.parts.push({x:C.x-6,y:188,vx:-20-Math.random()*20,vy:-15-Math.random()*20,g:60,life:.5,max:.5,c:'#ffffff'})},lin)}),
+    job(function*(){yield* until(()=>C.x>=104);S.shake=2.5;S.big={t:'CHUZA!',k:0};burst(112,182,20,['#fff','#dff4fd'],50,50,.8);
+      yield* all(...pins.map((p,i)=>job(function*(){const x0=p.x,x1=134+i*8,h=16+i*7;
+        yield* tween(.8,k=>{p.x=x0+(x1-x0)*k;p.y=189-Math.sin(Math.PI*k)*h;p.pose=Math.floor(k*8)%2?'slide':'stand'},lin);p.pose='slide';p.y=189})))}));
+  cap('¡CHUZAAA!');
+  yield* wait(1.1);S.big=null;
+  P.forEach(p=>{if(p!==Fi){p.pose='hop'}});yield* wait(1);P.forEach(p=>{if(p!==Fi)p.pose='stand'});
+  /* 4. muñeco de nieve */
+  cap('Construyendo un muñeco de nieve');
+  const sm=S.sm;
+  yield* all(job(function*(){yield* walk(D,2,187,55);D.face=1}),job(function*(){yield* walk(E,72,187,40);E.face=-1}),
+    job(function*(){yield* walk(A,STATIONS[0],209,40)}),job(function*(){yield* walk(B,STATIONS[1],209,40)}),job(function*(){yield* walk(C,STATIONS[2],209,40)}));
+  sm.b[0]={x:8,y:185,r:2};sm.b[1]={x:66,y:185,r:2};
+  yield* all(
+    job(function*(){D.pose='walk';yield* tween(1.6,k=>{const b=sm.b[0];b.x=8+18*k;b.r=2+7*k;b.y=187-b.r;D.x=b.x-b.r-4},lin);D.pose='stand'}),
+    job(function*(){E.pose='walk';yield* tween(1.4,k=>{const b=sm.b[1];b.x=66-22*k;b.r=2+5*k;b.y=187-b.r;E.x=b.x+b.r+4},lin);E.pose='stand'}));
+  D.flash=.4;E.flash=.4;yield* wait(.3);
+  yield* tween(.7,k=>{const b=sm.b[1];b.x=44-18*k;b.y=180-(180-163)*k-Math.sin(Math.PI*k)*8});
+  burst(26,170,10,['#fff'],25,30,.5);
+  yield* walk(D,40,187,40);D.face=-1;yield* jump(E,40,177,12,.5);E.face=-1;
+  sm.b[2]={x:40,y:161,r:5};yield* wait(.3);
+  yield* tween(.6,k=>{const b=sm.b[2];b.x=40-14*k;b.y=161-9*k-Math.sin(Math.PI*k)*6});
+  yield* jump(E,52,187,10,.5);
+  for(let i=1;i<=4;i++){sm.deco=i;burst(26,150+i*5,6,['#fff','#e11d2e'],20,20,.4);yield* wait(.3)}
+  sm.alive=true;D.flash=.5;E.flash=.5;yield* wait(.6);
+  yield* tween(.8,k=>sm.sign=k);
+  yield* wait(.8);
+  /* 5. fábrica */
+  cap('Fábrica de regalos: turno navideño');
+  A.face=B.face=C.face=1;const f=S.fac;f.on=true;f.toSpawn=3;f.spawnT=0;
+  yield* until(()=>S.gifts.length>=3);
+  cap('¡Se aceleró la banda!');
+  f.speed=115;f.every=.28;f.toSpawn=7;[A,B,C].forEach(p=>p.pose='hop');
+  yield* until(()=>S.gifts.length>=10);
+  f.on=false;[A,B,C].forEach(p=>{p.pose='stand';p.flash=.6});yield* wait(.6);
+  /* 6. aurora */
+  cap('Encendiendo la aurora boreal…');
+  const LX=[12,36,124,148];
+  yield* all(...[A,B,C,D].map((p,i)=>job(function*(){yield* walk(p,LX[i]+(i<2?4:-4),237,55);S.lamps.push({x:LX[i],on:false});burst(LX[i],232,6,['#fff'],20,30,.4)})),
+             job(function*(){yield* walk(E,86,237,45);E.face=-1;S.lever=1}));
+  yield* wait(.4);E.pose='cheer';S.lever=2;yield* wait(.25);E.pose='stand';
+  for(const l of S.lamps){l.on=true;burst(l.x,226,8,['#ffe58a','#fff'],25,20,.5);yield* wait(.25)}
+  S.lightsOn=true;
+  yield* tween(2.2,k=>S.aurora=k,lin);
+  yield* tween(1.6,k=>S.skyText=k,lin);
+  /* 7. regresa la estrella */
+  cap('¡Miren arriba!');
+  Fi.x=80;Fi.y=-30;Fi.face=1;Fi.pose='cheer';Fi.carryStar=true;
+  yield* tween(2.2,k=>{Fi.y=-30+(131+30)*k;Fi.x=80+Math.sin(k*10)*6*(1-k)},lin);
+  Fi.carryStar=false;S.starOn=true;S.flash=1;S.shake=3;burst(80,117,50,['#ffd84d','#fff6c4','#5dffb0','#b07dff'],70,30,1.3);
+  yield* jump(Fi,100,189,12,.6);
+  cap('¡Feliz Navidad, '+NOMBRE_BONITO+'!');
+  const HX=[56,66,76,90,100,110];
+  yield* all(...P.map((p,i)=>job(function*(){yield* walk(p,HX[i],237,50);p.face=i<3?1:-1;p.pose='hop'})));
+  S.celebrate=true;showFinal();
+}
+
+/* ---------- update ---------- */
+function update(dt){
+  for(const s of S.snow){s.y+=s.v*dt;s.x+=Math.sin(T+s.d)*4*dt;if(s.y>H){s.y=-2;s.x=Math.random()*W}}
+  S.parts=S.parts.filter(p=>{p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.g*dt;p.vx*=.98;return p.life>0});
+  S.shake=Math.max(0,S.shake-dt*6);S.flash=Math.max(0,S.flash-dt*1.5);
+  S.pens.forEach(p=>p.flash=Math.max(0,p.flash-dt));
+  if(S.big)S.big.k+=dt;
+  const f=S.fac,W3=S.pens.slice(1,4);
+  if(f.on){f.belt+=f.speed*dt;f.spawnT-=dt;
+    if(f.toSpawn>0&&f.spawnT<=0){f.boxes.push({x:2,st:0,c:GIFTC[(S.gifts.length+f.boxes.length+f.fly.length)%GIFTC.length]});f.toSpawn--;f.spawnT=f.every}}
+  if(f.boxes.length||f.fly.length){
+    for(const b of f.boxes){if(f.on)b.x+=f.speed*dt;const st=b.x>=STATIONS[2]-2?3:b.x>=STATIONS[1]-2?2:b.x>=STATIONS[0]-2?1:0;
+      if(st>b.st){b.st=st;W3[st-1].flash=.22;burst(b.x+3,203,6,[b.c,'#fff','#ffd84d'],25,30,.4)}}
+    f.boxes=f.boxes.filter(b=>{if(b.x>=148){const s=SLOTS[S.gifts.length+f.fly.length];f.fly.push({x0:150,y0:209,x1:s[0],y1:s[1],t:0,d:.75,c:b.c});return false}return true});
+    f.fly=f.fly.filter(g=>{g.t+=dt;if(g.t>=g.d){S.gifts.push({x:g.x1,y:g.y1,c:g.c});burst(g.x1+3,g.y1-3,6,['#fff',g.c],20,30,.4);return false}return true});
+  }
+  if(S.celebrate){S.fw-=dt;if(S.fw<=0){S.fw=.6+Math.random()*.6;const x=20+Math.random()*120,y=50+Math.random()*30,c=GIFTC[Math.floor(Math.random()*GIFTC.length)];burst(x,y,30,[c,c,'#fff'],45,25,1.3)}}
+}
+
+/* ---------- draw ---------- */
+function draw(){
+  ctx.save();
+  if(S.shake>0)ctx.translate(Math.round((Math.random()-.5)*S.shake*2),Math.round((Math.random()-.5)*S.shake*2));
+  drawScene();
+  for(const c of S.caught)drawItem(c.t,c.x,c.y);
+  if(S.trail.length){ctx.globalAlpha=S.trailA;for(const[x,y]of S.trail)px(x,y,1,1,'#ffffff');ctx.globalAlpha=1}
+  drawTree();
+  if(S.starOn){ctx.globalAlpha=.25+.15*Math.sin(T*4);ctx.fillStyle='#ffd84d';ctx.beginPath();ctx.arc(TX,117,8,0,7);ctx.fill();ctx.globalAlpha=1;drawStar(TX,117,1,true)}
+  [...S.gifts].sort((a,b)=>a.y-b.y).forEach(g=>drawGift(g.x,g.y,g.c,3));
+  // snowman
+  const sm=S.sm,b=sm.b;
+  for(const s of b)if(s){disc(s.x+1,s.y+1,s.r,'#c9d8ea');disc(s.x,s.y,s.r,'#ffffff')}
+  if(sm.deco>=1){const h=b[2];if(!(sm.alive&&T%2.6<.12)){px(h.x-2,h.y-1,1,1,'#111');px(h.x+1,h.y-1,1,1,'#111')}px(h.x,h.y+1,3,1,'#ff8a1f');px(h.x-2,h.y+2,1,1,'#111');px(h.x-1,h.y+3,3,1,'#111');px(h.x+2,h.y+2,1,1,'#111')}
+  if(sm.deco>=2){const m=b[1];px(m.x,m.y-2,1,1,'#111');px(m.x,m.y+1,1,1,'#111');px(m.x,m.y+4,1,1,'#111')}
+  if(sm.deco>=3){const m=b[1],fl=Math.sin(T*7)>0?1:0;px(m.x-5,m.y-7,11,2,'#e11d2e');px(m.x+3,m.y-5,2,4+fl,'#e11d2e')}
+  if(sm.deco>=4){const m=b[1];
+    if(sm.sign>0){const tw=textW(NOMBRE)+8,sy=Math.round(158-32*sm.sign),sx=Math.round(m.x-tw/2);
+      line(m.x-6,m.y-2,sx+3,sy+10,'#6b3a1e');line(m.x+6,m.y-2,sx+tw-4,sy+10,'#6b3a1e');
+      px(sx,sy,tw,11,'#fff');px(sx+1,sy+1,tw-2,9,'#e11d2e');text(NOMBRE,sx+4,sy+3,'#fff')}
+    else{const wv=sm.alive?Math.round(Math.sin(T*8)*2):0;line(m.x-6,m.y-2,m.x-13,m.y-7+wv,'#6b3a1e');line(m.x+6,m.y-2,m.x+13,m.y-7-wv,'#6b3a1e')}}
+  // lamps & lever
+  for(const l of S.lamps){if(l.on){ctx.globalAlpha=.3+.1*Math.sin(T*5+l.x);disc(l.x,226,5,'#ffe58a');ctx.globalAlpha=1}
+    px(l.x,228,1,9,'#4b5563');px(l.x-1,224,3,4,l.on?'#ffe58a':'#9ca3af');px(l.x-1,223,3,1,'#374151')}
+  if(S.lever){px(77,232,7,5,'#6b7280');px(78,233,5,1,'#e11d2e');S.lever===1?line(80,232,77,227,'#374151'):line(80,232,84,227,'#374151');px(S.lever===1?76:84,226,2,2,'#e11d2e')}
+  // penguins
+  const order=[...S.pens].sort((a,b)=>a.y-b.y);
+  for(const p of order){if(p.y<-20)continue;drawPen(p);if(p.carryStar)drawStar(p.x,p.y-14,1,true)}
+  if(S.starFly)drawStar(S.starFly.x,S.starFly.y,S.starFly.s,true);
+  // fishing rod
+  const Fi=S.pens[0];
+  if(S.rod){const tx=Fi.x-16,ty=Fi.y-18+S.bend*2;line(Fi.x-3,Fi.y-5,tx,ty,'#7a4a1f');line(tx,ty,117,179,'#e5e7eb')}
+  if(S.item)drawItem(S.item.t,S.item.x,S.item.y);
+  // conveyor
+  const f=S.fac;
+  if(f.on||f.boxes.length||S.gifts.length<10&&S.sm.sign>0){px(4,210,152,4,'#374151');px(4,210,152,1,'#6b7280');
+    for(let x=4;x<156;x+=6)px(x+Math.floor(f.belt)%6,211,2,2,'#1f2937');for(const x of[6,154])disc(x,212,2,'#9ca3af');px(6,214,1,6,'#4b5563');px(153,214,1,6,'#4b5563')}
+  for(const bx of f.boxes)drawGift(bx.x,209,bx.c,bx.st);
+  for(const g of f.fly){const k=g.t/g.d;drawGift(g.x0+(g.x1-g.x0)*k,g.y0+(g.y1-g.y0)*k-Math.sin(Math.PI*k)*40,g.c,3)}
+  // particles & snow
+  for(const p of S.parts){ctx.globalAlpha=Math.max(0,p.life/p.max);px(p.x,p.y,1,1,p.c)}ctx.globalAlpha=1;
+  for(const s of S.snow)px(s.x,s.y,1,1,'#fff');
+  // big text
+  if(S.big){const s=S.big.k<.12?3:2,w=textW(S.big.t,s),x=Math.round(W-w-6);text(S.big.t,x+1,153,'#000',s);text(S.big.t,x,152,GIFTC[Math.floor(T*10)%GIFTC.length],s)}
+  // sky text
+  if(S.skyText>0){const a='FELIZ NAVIDAD',n1=Math.min(a.length,Math.floor(S.skyText*2*a.length));let x=Math.round((W-textW(a,2))/2);
+    for(let i=0;i<n1;i++){text(a[i],x+1,9,'#000',2);text(a[i],x,8+Math.round(Math.sin(T*5+i)*.8),GIFTC[i%GIFTC.length],2);x+=8}
+    if(S.skyText>.5){const n2=Math.min(NOMBRE.length,Math.floor((S.skyText-.5)*2*NOMBRE.length+1)),s=3;let x2=Math.round((W-textW(NOMBRE,s))/2);
+      for(let i=0;i<n2;i++){text(NOMBRE[i],x2+1,25,'#000',s);text(NOMBRE[i],x2,24+Math.round(Math.sin(T*4+i)),'#ffd84d',s);x2+=4*s}}}
+  if(S.flash>0){ctx.globalAlpha=S.flash*.6;px(0,0,W,H,'#fff6c4');ctx.globalAlpha=1}
+  ctx.restore();
+}
+
+/* ---------- loop ---------- */
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
+  if(script){const r=script.next(dt);if(r.done)script=null}
+  update(dt);draw();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+
+/* ---------- start & music ---------- */
+const song=$('song');let hasSong=true,started=false;
+song.addEventListener('error',()=>{hasSong=false});
+function playSong(){if(hasSong&&song.paused)song.play().catch(()=>{})}
+function showFinal(){$('final').style.display='block';const m=$('msg'),f=$('sig');m.textContent='';f.textContent='';let i=0;
+  const tick=()=>{m.textContent=MENSAJE.slice(0,++i);if(i<MENSAJE.length)setTimeout(tick,35);else f.textContent=FIRMA};tick()}
+function start(){started=true;reset();$('start').style.display='none';$('final').style.display='none';script=main();script.next();
+  if(hasSong){song.currentTime=0;playSong()}}
+$('go').addEventListener('click',e=>{e.stopPropagation();start()});
+$('again').addEventListener('click',e=>{e.stopPropagation();start()});
+document.addEventListener('pointerdown',()=>{if(!started)start();else playSong()});
+song.play().then(()=>{if(!started)start()}).catch(()=>{});
+}
+</script>
+</body>
+</html>
